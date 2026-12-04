@@ -6,3 +6,4 @@ faiss-cpu
 numpy
 huggingface_hub
 openai
+sentence-transformers
