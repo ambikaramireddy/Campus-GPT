@@ -1,286 +1,247 @@
-import os
+
 import streamlit as st
 
-from src.router import classify_query
-from src.pdf_rag import get_retriever
-from src.llm_client import hf_chat
-from src.prompts import *
+from src.config import (
+    COLLEGE_NAME, EMBED_MODEL, GROQ_MODEL,
+    CHUNK_SIZE, CHUNK_OVERLAP, TOP_K, COLLECTION_NAME
+)
+from src.embeddings import get_embeddings
+from src.vector_store import load_store, store_exists
+from src.ingest import ingest
+from src.llm_client import get_llm
+from src.rag_pipeline import answer_question, get_retrieval_k
 
-# ---------------------------------------------------
-# PAGE CONFIG
-# ---------------------------------------------------
 
 st.set_page_config(
-    page_title="College Management Chatbot",
+    page_title="CampusGPT",
     page_icon="🎓",
     layout="wide"
 )
 
-# ---------------------------------------------------
-# CUSTOM CSS
-# ---------------------------------------------------
+st.title("🎓 CampusGPT")
+st.caption(f"College Information Assistant | {COLLEGE_NAME}")
 
-st.markdown("""
-<style>
 
-.main {
-    background-color: #f5f7fb;
-}
+@st.cache_resource(show_spinner="Preparing college knowledge base...")
+def initialize_rag():
+    embeddings = get_embeddings()
 
-.stChatMessage {
-    padding: 10px;
-    border-radius: 10px;
-}
+    if store_exists():
+        vector_store = load_store(embeddings)
+    else:
+        vector_store = ingest(
+            verbose=True,
+            embeddings=embeddings
+        )
 
-h1 {
-    color: #003366;
-    text-align: center;
-}
+    llm = get_llm()
 
-</style>
-""", unsafe_allow_html=True)
+    return vector_store, llm
 
-# ---------------------------------------------------
-# HEADER
-# ---------------------------------------------------
 
-st.title("🎓 College Management Assistant")
-st.caption("Ask about admissions, fees, departments, placements, hostel, exams, and more.")
+chat_tab, about_tab = st.tabs([
+    "💬 Chat",
+    "⚙️ About Project"
+])
 
-# ---------------------------------------------------
-# SESSION STATE
-# ---------------------------------------------------
+
+with st.sidebar:
+    st.header("CampusGPT")
+    st.write("Ask questions about CBIT Proddatur.")
+
+    st.subheader("Try asking")
+    st.markdown("""
+    - Tell me about CBIT.
+    - How many seats are available in CSE?
+    - What are the admission categories?
+    - Which companies recruit students?
+    - Explain the college facilities.
+    """)
+
+    if st.button("Clear Chat"):
+        st.session_state.messages = []
+        st.rerun()
+
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-if "user_name" not in st.session_state:
-    st.session_state.user_name = None
 
-# ---------------------------------------------------
-# LOAD RETRIEVER
-# ---------------------------------------------------
+with chat_tab:
 
-if "retriever" not in st.session_state:
+    st.subheader("Ask Your College Questions")
 
-    with st.spinner("Loading college knowledge base..."):
+    try:
+        if "rag_ready" not in st.session_state:
+            vector_store, llm = initialize_rag()
 
-        try:
-            st.session_state.retriever = get_retriever("data")
-            st.success("Knowledge Base Loaded Successfully ✅")
+            st.session_state.vector_store = vector_store
+            st.session_state.llm = llm
+            st.session_state.rag_ready = True
+        else:
+            vector_store = st.session_state.vector_store
+            llm = st.session_state.llm
 
-        except Exception as e:
-            st.error(f"Error loading PDFs: {e}")
-            st.session_state.retriever = None
+        st.success("CampusGPT is ready!")
 
-# ---------------------------------------------------
-# SIDEBAR
-# ---------------------------------------------------
+    except Exception as e:
+        st.error(f"Unable to initialize CampusGPT: {e}")
+        st.stop()
 
-with st.sidebar:
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
 
-    st.header("⚙ Configuration")
+            if message.get("sources"):
+                with st.expander("Retrieved Sources"):
+                    for source in message["sources"]:
+                        st.markdown(
+                            f"**{source['file']}** | Page: {source['page']}"
+                        )
+                        st.caption(source["text"])
 
-    st.success("System Ready")
-
-    st.write("### Chat Model")
-    st.code(
-        os.getenv(
-            "HF_CHAT_MODEL",
-            "meta-llama/Llama-3.1-8B-Instruct"
-        )
+    question = st.chat_input(
+        "Ask anything about CBIT Proddatur..."
     )
 
-    st.write("### Embedding Model")
-    st.code(
-        os.getenv(
-            "HF_EMBEDDING_MODEL",
-            "sentence-transformers/all-MiniLM-L6-v2"
-        )
-    )
+    if question:
 
-    st.write("### Features")
+        st.session_state.messages.append({
+            "role": "user",
+            "content": question
+        })
 
-    st.markdown("""
-    - PDF-based RAG
-    - FAISS Vector Search
-    - Hugging Face LLM
-    - Smart Query Routing
-    - College Information Retrieval
+        with st.chat_message("user"):
+            st.markdown(question)
+
+        with st.chat_message("assistant"):
+
+            with st.spinner("Searching college documents..."):
+
+                try:
+                    selected_k = get_retrieval_k(question)
+
+                    answer, docs = answer_question(
+                        question,
+                        vector_store,
+                        llm,
+                        k=selected_k
+                    )
+
+                    st.markdown(answer)
+
+                    sources = []
+
+                    for doc in docs:
+                        sources.append({
+                            "file": doc.metadata.get("source", "Unknown"),
+                            "page": doc.metadata.get("page", "Unknown"),
+                            "text": doc.page_content[:350]
+                        })
+
+                    with st.expander("Retrieval Information"):
+                        st.write(f"Selected Top-K: {selected_k}")
+                        st.write(f"Retrieved Chunks: {len(docs)}")
+
+                    if sources:
+                        with st.expander("View Retrieved Sources"):
+                            for source in sources:
+                                st.markdown(f"**{source['file']}**")
+                                st.caption(f"Page: {source['page']}")
+                                st.write(source["text"])
+                                st.divider()
+
+                except Exception as e:
+                    answer = f"Something went wrong: {e}"
+                    sources = []
+                    st.error(answer)
+
+        st.session_state.messages.append({
+            "role": "assistant",
+            "content": answer,
+            "sources": sources
+        })
+
+
+with about_tab:
+
+    st.header("About CampusGPT")
+
+    st.write("""
+    CampusGPT is an AI-powered college information assistant.
+    It uses Retrieval-Augmented Generation (RAG) to retrieve
+    relevant information from college PDFs and generate
+    understandable answers.
     """)
 
-    if st.button("🗑 Clear Chat"):
+    st.divider()
 
-        st.session_state.messages = []
+    st.subheader("Technology Stack")
 
-        if "user_name" in st.session_state:
-            st.session_state.user_name = None
+    col1, col2 = st.columns(2)
 
-        st.rerun()
+    with col1:
+        st.write("**Frontend:** Streamlit")
+        st.write("**PDF Extraction:** PyMuPDF")
+        st.write("**Text Splitting:** LangChain")
+        st.write("**Embeddings:** Hugging Face")
 
-# ---------------------------------------------------
-# DISPLAY CHAT HISTORY
-# ---------------------------------------------------
+    with col2:
+        st.write("**Vector Database:** ChromaDB")
+        st.write("**LLM Provider:** Groq")
+        st.write(f"**LLM Model:** {GROQ_MODEL}")
+        st.write("**Deployment:** Hugging Face Spaces")
 
-for msg in st.session_state.messages:
+    st.divider()
 
-    with st.chat_message(msg["role"]):
+    st.subheader("Configuration")
 
-        st.markdown(msg["content"])
+    col1, col2, col3 = st.columns(3)
 
-# ---------------------------------------------------
-# USER INPUT
-# ---------------------------------------------------
+    col1.metric("Chunk Size", CHUNK_SIZE)
+    col2.metric("Chunk Overlap", CHUNK_OVERLAP)
+    col3.metric("Default Top-K", TOP_K)
 
-user_input = st.chat_input(
-    "Ask about admissions, fees, exams, placements..."
-)
+    st.write(f"**Embedding Model:** {EMBED_MODEL}")
+    st.write(f"**Collection:** {COLLECTION_NAME}")
 
-# ---------------------------------------------------
-# CHATBOT LOGIC
-# ---------------------------------------------------
+    st.divider()
 
-def generate_response(user_input, history):
+    st.subheader("RAG Workflow")
 
-    text = user_input.lower().strip()
-
-    # Greetings
-    greetings = ["hi", "hello", "hey"]
-
-    if text in greetings:
-        return "Hello! How can I help you today?", []
-
-    # Bot Name
-    if "your name" in text:
-        return "I am Alex, your college assistant.", []
-
-    # Store User Name
-    if "my name is" in text:
-
-        name = user_input.split("is")[-1].strip().title()
-
-        st.session_state.user_name = name
-
-        return f"Nice to meet you, {name}.", []
-
-    # Recall Name
-    if "my name" in text:
-
-        if st.session_state.user_name:
-            return (
-                f"Your name is {st.session_state.user_name}.",
-                []
-            )
-
-        return ("I don't know your name yet.", [])
-
-    # Weather
-    if "weather" in text:
-        return (
-            "I currently cannot provide live weather updates.",
-            []
-        )
-
-    # Features
-    if "what can you do" in text or "what information" in text:
-
-        return (
-            "I can provide information about admissions, fees, departments, placements, hostel facilities, academic schedules, exams, and other college-related details.",
-            []
-        )
-
-    # Route Query
-    route = classify_query(user_input)
-
-    # GENERAL
-    if route == "GENERAL":
-
-        answer = hf_chat(
-            general_prompt(user_input, history)
-        )
-
-        return answer, []
-
-    # RAG SEARCH
-    retriever = st.session_state.retriever
-
-    if retriever is None:
-        return (
-            "Knowledge base not loaded properly.",
-            []
-        )
-
-    docs = retriever.retrieve(
-        user_input,
-        top_k=5
-    )
-
-    context = "\n\n".join([
-        f"[Source: {d['source']}, page {d['page']}]\n{d['text']}"
-        for d in docs
-    ])
-
-    answer = hf_chat(
-        college_prompt(
-            user_input,
-            history,
-            context
-        )
-    )
-
-    return answer, docs
-
-# ---------------------------------------------------
-# PROCESS INPUT
-# ---------------------------------------------------
-
-if user_input:
-
-    # USER MESSAGE
-    st.session_state.messages.append({
-        "role": "user",
-        "content": user_input
-    })
-
-    with st.chat_message("user"):
-        st.markdown(user_input)
-
-    # HISTORY
-    history = "\n".join([
-        f'{m["role"]}: {m["content"]}'
-        for m in st.session_state.messages[-8:]
-    ])
-
-    # ASSISTANT RESPONSE
-    with st.chat_message("assistant"):
-
-        with st.spinner("Thinking..."):
-
-            answer, sources = generate_response(
-                user_input,
-                history
-            )
-
-            st.markdown(answer)
-
-            # SHOW SOURCES
-            if sources:
-
-                with st.expander("📚 Sources Used"):
-
-                    for i, doc in enumerate(sources, start=1):
-
-                        st.markdown(
-                            f"### {i}. {doc['source']} — Page {doc['page']}"
-                        )
-
-                        st.write(
-                            doc["text"][:500] +
-                            ("..." if len(doc["text"]) > 500 else "")
-                        )
-
-    # SAVE RESPONSE
-    st.session_state.messages.append({
-        "role": "assistant",
-        "content": answer
-    })
+    st.code("""
+College PDF Documents
+        |
+        v
+PDF Extraction
+        |
+        v
+Text Chunking
+        |
+        v
+Hugging Face Embeddings
+        |
+        v
+ChromaDB Vector Database
+        |
+        v
+User Question
+        |
+        v
+Question Embedding
+        |
+        v
+Similarity Search
+        |
+        v
+Top-K Retrieved Chunks
+        |
+        v
+Context Preparation
+        |
+        v
+Groq LLM
+        |
+        v
+Natural Language Answer
+    """)
