@@ -1,24 +1,38 @@
-"""Build the vector store from the PDFs in data/.
-
-Run from the project folder:  python -m src.ingest
-"""
-from src.pdf_loader import load_all
+from src.pdf_loader import load_all_pdfs
 from src.chunking import chunk_documents
+from src.embeddings import get_embeddings
 from src.vector_store import build_store
 
 
-def ingest(verbose: bool = True):
-    docs = load_all()
-    chunks = chunk_documents(docs)
-    if verbose:
-        rows = sum(1 for c in chunks if c.metadata["type"] == "table_row")
-        print(f"Loaded {len(docs)} page-level documents")
-        print(f"Created {len(chunks)} chunks ({rows} table rows, {len(chunks) - rows} text chunks)")
-    store = build_store(chunks)
-    if verbose:
-        print("Vector store saved.")
-    return store
+def ingest(verbose=True, embeddings=None):
 
+    if verbose:
+        print("Starting PDF ingestion...")
 
-if __name__ == "__main__":
-    ingest()
+    # Step 1: Load PDF documents
+    documents = load_all_pdfs()
+
+    if verbose:
+        print(f"Loaded documents: {len(documents)}")
+
+    # Step 2: Create chunks
+    chunks = chunk_documents(documents)
+
+    if verbose:
+        print(f"Created chunks: {len(chunks)}")
+
+    # Step 3: Generate embeddings
+    if embeddings is None:
+        embeddings = get_embeddings()
+
+    # Step 4: Store embeddings in ChromaDB
+    vector_store = build_store(
+        chunks,
+        embeddings
+    )
+
+    if verbose:
+        print("ChromaDB created successfully.")
+
+    return vector_store
+
