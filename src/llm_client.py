@@ -1,11 +1,19 @@
-"""Groq chat model through LangChain."""
 from langchain_groq import ChatGroq
+
 from src.config import GROQ_API_KEY, GROQ_MODEL
 
 
-def get_llm() -> ChatGroq:
+def get_llm():
+
     if not GROQ_API_KEY:
-        raise RuntimeError(
-            "GROQ_API_KEY is not set. Add it to .env locally, or to Secrets on Hugging Face Spaces."
+        raise ValueError(
+            "GROQ_API_KEY is missing. Add it to Hugging Face Secrets."
         )
-    return ChatGroq(model=GROQ_MODEL, temperature=0, api_key=GROQ_API_KEY)
+
+    llm = ChatGroq(
+        model=GROQ_MODEL,
+        temperature=0,
+        api_key=GROQ_API_KEY
+    )
+
+    return llm
