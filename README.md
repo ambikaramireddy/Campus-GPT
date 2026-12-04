@@ -1,27 +1,31 @@
 # 🎓 CampusGPT
 
-### AI-Powered College Management Assistant using Retrieval-Augmented Generation (RAG)
+### AI-Powered College Information Assistant using Retrieval-Augmented Generation (RAG)
 
 <p align="center">
-  <b>Ask questions. Retrieve relevant college information. Get grounded AI answers.</b>
+  <b>Ask questions. Retrieve relevant college information. Get clear, context-grounded AI answers.</b>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10-blue?style=for-the-badge&logo=python">
   <img src="https://img.shields.io/badge/Streamlit-Frontend-red?style=for-the-badge&logo=streamlit">
-  <img src="https://img.shields.io/badge/FastAPI-Backend-green?style=for-the-badge&logo=fastapi">
   <img src="https://img.shields.io/badge/LangChain-RAG-orange?style=for-the-badge">
-  <img src="https://img.shields.io/badge/FAISS-VectorDB-yellow?style=for-the-badge">
-  <img src="https://img.shields.io/badge/HuggingFace-LLM-yellow?style=for-the-badge&logo=huggingface">
+  <img src="https://img.shields.io/badge/ChromaDB-VectorDB-purple?style=for-the-badge">
+  <img src="https://img.shields.io/badge/HuggingFace-Embeddings-yellow?style=for-the-badge&logo=huggingface">
+  <img src="https://img.shields.io/badge/Groq-LLM-black?style=for-the-badge">
 </p>
+
+---
 
 ## 📌 1. Business Objective
 
-The business objective of CampusGPT is to make institutional information **faster and easier to access** for students.
+The business objective of CampusGPT is to make college-related information easier and faster for students to access.
 
-College information is often distributed across multiple documents such as admission details, fee structures, academic regulations, hostel information, placement information, and notices. CampusGPT provides a conversational interface that allows students to access this information by simply asking questions.
+Institutional information is generally distributed across multiple documents, including admission details, fee structures, department information, faculty details, placement reports, academic information and campus facilities.
 
-The system can help reduce the effort involved in manually searching through documents and provide a more convenient way to interact with institutional information.
+CampusGPT provides a conversational interface where students can ask questions in natural language and receive understandable answers based on information retrieved from college documents.
+
+It reduces the effort required to manually search through multiple PDFs and makes institutional information more accessible.
 
 ---
 
@@ -29,181 +33,244 @@ The system can help reduce the effort involved in manually searching through doc
 
 College information is commonly distributed across:
 
-* PDFs
-* Notices
-* Brochures
-* Websites
-* Academic documents
-* Regulations and policies
+- PDF documents
+- Admission brochures
+- Academic regulations
+- Fee structures
+- Department documents
+- Placement reports
+- Institutional notices
 
-Students may need to manually search these sources to find information related to:
+Students often need to search these documents manually to find information about:
 
-* Admissions
-* Courses
-* Fee structure
-* Hostel facilities
-* Placements
-* Academic information
-* Campus facilities
-* College policies
+- Admissions and eligibility
+- Courses and departments
+- Fee structures
+- Faculty and leadership
+- Placements and training
+- Academic information
+- Campus facilities and student activities
 
-Traditional document-search methods can be time-consuming, especially when students do not know which document contains the required information.
+Traditional document-search methods can be time-consuming, particularly when students do not know which document contains the required information.
 
 ### Proposed Solution
 
-CampusGPT provides a conversational interface where students can ask questions in natural language.
+CampusGPT uses Retrieval-Augmented Generation (RAG) to provide a conversational way to access college information.
 
-The system understands the query, searches the college knowledge base using semantic similarity, retrieves relevant document chunks, and passes the retrieved information to an LLM to generate a contextual response.
+When a student asks a question, the application retrieves relevant information from its document knowledge base and provides that information as context to a Large Language Model (LLM).
+
+The LLM then generates a natural-language response based on the retrieved content.
 
 ---
 
-## 🎯 3. Objective of the Project
+## 🎯 3. Project Objectives
 
-The main objective of CampusGPT is to develop a **document-grounded AI assistant** for college-related queries using RAG.
+The main objective is to develop a document-grounded AI assistant for college-related queries.
 
-### Key Objectives
+Key objectives:
 
-* Allow students to ask college-related questions using natural language.
-* Extract information from college PDF documents.
-* Split documents into smaller searchable chunks.
-* Convert text chunks into vector embeddings.
-* Store and search embeddings using FAISS.
-* Retrieve relevant information using semantic similarity.
-* Provide retrieved information as context to an LLM.
-* Generate contextual responses based on the retrieved information.
-* Reduce the effort required to manually search through college documents.
+- Allow students to ask questions using natural language.
+- Extract information from college PDF documents.
+- Split extracted text into smaller searchable chunks.
+- Generate vector embeddings using a Hugging Face embedding model.
+- Store document embeddings in ChromaDB.
+- Retrieve relevant information through semantic similarity search.
+- Provide retrieved context to an LLM.
+- Generate clear, conversational and context-grounded answers.
+- Reduce manual effort when searching through college documents.
 
 ---
 
 ## 🧠 4. Core Idea
 
-The core workflow of CampusGPT is:
+CampusGPT follows a Retrieval-Augmented Generation pipeline.
 
-**College Documents → Text Extraction → Chunking → Embeddings → FAISS → Semantic Retrieval → LLM → Final Answer**
+**College PDFs → Text Extraction → Chunking → Embeddings → ChromaDB → Similarity Search → Retrieved Context → Groq LLM → Final Answer**
+
+The important idea is that the LLM receives relevant college information before generating its response, instead of relying only on its pre-trained knowledge.
 
 ---
 
 ## 🔄 5. Project Approach
 
-CampusGPT follows a Retrieval-Augmented Generation pipeline.
-
 ### Step 1: Document Collection
 
 College-related PDF documents are used as the knowledge source.
 
-These documents contain information such as rules, regulations, academic information, and other institutional details.
+The knowledge base contains information about:
 
-### Step 2: Text Extraction
+- College overview
+- Departments and programmes
+- Faculty and HODs
+- Admission categories and fees
+- Placements and academics
+- Campus facilities and student life
 
-The text is extracted from PDF documents using **PyPDF**.
+### Step 2: PDF Text Extraction
 
-This converts the document content into text that can be processed by the RAG pipeline.
+PDF content is extracted using **PyMuPDF**.
+
+The extracted text is converted into a format that can be processed by the RAG pipeline.
+
+Document metadata such as source filename and page number is maintained to help identify where retrieved information originated.
 
 ### Step 3: Text Chunking
 
-The extracted text is divided into smaller chunks.
+The extracted text is divided into smaller, manageable chunks using LangChain's `RecursiveCharacterTextSplitter`.
 
-A chunk overlap is also used so that important information is not lost between two consecutive chunks.
+The implementation uses:
 
-Chunking makes the documents easier to process and improves the retrieval process.
+- Chunk size: 800 characters
+- Chunk overlap: 150 characters
+
+Chunk overlap preserves some shared context between neighboring chunks and helps reduce information loss at chunk boundaries.
 
 ### Step 4: Generate Embeddings
 
-Each text chunk is converted into a numerical vector using a **Hugging Face embedding model**.
+Each document chunk is converted into a numerical vector using the Hugging Face model:
 
-These vectors represent the semantic meaning of the corresponding text.
+**sentence-transformers/all-MiniLM-L6-v2**
 
-### Step 5: Store Embeddings in FAISS
+An embedding represents the semantic meaning of the text in numerical form.
 
-The generated embeddings are stored in **FAISS**.
+The same embedding model is used to convert user questions into vectors during retrieval.
 
-FAISS is used to perform efficient vector similarity search.
+### Step 5: Store Embeddings in ChromaDB
+
+The generated document embeddings are stored in **ChromaDB**, a vector database.
+
+ChromaDB maintains the document content, vector representations and associated metadata.
+
+This makes it possible to search the college knowledge base based on semantic similarity.
 
 ### Step 6: Process User Query
 
-When a student asks a question, the query is converted into an embedding using the same embedding model.
+When a student asks a question, the application receives the query through the Streamlit chat interface.
 
-### Step 7: Semantic Retrieval
+The question is converted into a vector using the same Hugging Face embedding model.
 
-The query embedding is compared with the stored document embeddings.
+### Step 7: Semantic Similarity Search
 
-FAISS retrieves the most relevant chunks based on semantic similarity.
+The query vector is compared with the vectors stored in ChromaDB.
 
-### Step 8: Provide Context to LLM
+ChromaDB retrieves the most relevant document chunks based on vector similarity.
 
-The retrieved document chunks are combined with the user's question and provided as context to the Large Language Model.
+The number of retrieved chunks is controlled using the Top-K retrieval parameter.
 
-### Step 9: Generate Final Answer
+### Step 8: Context Preparation
 
-The LLM generates a contextual response using the retrieved information.
+The retrieved chunks are combined into a context containing relevant college information.
 
-The final answer is displayed to the user through the application interface.
+The context is then combined with the original user question to construct the prompt.
+
+### Step 9: LLM Answer Generation
+
+The prompt is passed to a Large Language Model through the **Groq API**, using LangChain's `ChatGroq` integration.
+
+The LLM interprets the retrieved information and generates a natural-language response.
+
+The prompt instructions guide the model to:
+
+- Explain information in simple English.
+- Combine related information from retrieved chunks.
+- Avoid directly copying PDF paragraphs.
+- Preserve important facts and numbers.
+- Avoid unsupported information.
+- Clearly identify information that is unavailable.
+
+### Step 10: Display Final Answer
+
+The generated response is displayed through the Streamlit chat interface.
+
+Users can also inspect the retrieved source documents and retrieval information.
 
 ---
 
 ## 🏗️ 6. System Architecture
 
+### Knowledge Base Creation
+
 ```text
-                    COLLEGE PDF DOCUMENTS
-                             │
-                             ▼
-                     Document Loading
-                          (PyPDF)
-                             │
-                             ▼
-                         Chunking
-                    + Chunk Overlap
-                             │
-                             ▼
-                    Hugging Face Embeddings
-                         Text → Vector
-                             │
-                             ▼
-                         FAISS Index
-                    Store & Search Vectors
-                             │
-                             │
-                       USER QUERY
-                             │
-                             ▼
-                      Query Embedding
-                       Question → Vector
-                             │
-                             ▼
-                    FAISS Similarity Search
-                          Top-K Chunks
-                             │
-                             ▼
-                     Retrieved Context
-                             │
-                             ▼
-                    Prompt Construction
-                      Query + Context
-                             │
-                             ▼
-                            LLM
-                    Generate Answer
-                             │
-                             ▼
-                      FINAL RESPONSE
+             COLLEGE PDF DOCUMENTS
+                       |
+                       v
+              PDF Text Extraction
+                   (PyMuPDF)
+                       |
+                       v
+                  Text Cleaning
+                       |
+                       v
+                    Chunking
+              (Recursive Splitter)
+                       |
+                       v
+             Hugging Face Embeddings
+                (all-MiniLM-L6-v2)
+                       |
+                       v
+                  ChromaDB
+              Store Vectors and
+                  Metadata
+```
+
+### Question Answering
+
+```text
+                  USER QUESTION
+                       |
+                       v
+               Streamlit Chat UI
+                       |
+                       v
+                 Query Embedding
+                       |
+                       v
+               ChromaDB Similarity
+                    Search
+                       |
+                       v
+                Top-K Retrieved
+                    Chunks
+                       |
+                       v
+                Context Preparation
+                       |
+                       v
+              Prompt Construction
+                Context + Query
+                       |
+                       v
+                  Groq API
+                       |
+                       v
+                 LLM Response
+                       |
+                       v
+                FINAL ANSWER
+                       |
+                       v
+                Streamlit UI
 ```
 
 ---
 
 ## 🛠️ 7. Technology Stack
 
-| Technology            | Role                                   |
-| --------------------- | -------------------------------------- |
-| Python                | Core application development           |
-| PyPDF                 | PDF text extraction                    |
-| Python Text Splitters | Document chunking                      |
-| Hugging Face          | Embedding and LLM integration          |
-| FAISS                 | Vector similarity search               |
-| LangChain             | RAG workflow and LLM orchestration     |
-| FastAPI               | Backend REST API                       |
-| Streamlit             | Interactive frontend                   |
-| NumPy                 | Numerical/vector operations            |
-| LangSmith             | LLM application monitoring and tracing |
+| Technology | Role |
+|---|---|
+| Python | Core application development |
+| Streamlit | Interactive chat frontend |
+| PyMuPDF | PDF text extraction |
+| LangChain | RAG workflow and LLM orchestration |
+| RecursiveCharacterTextSplitter | Document chunking |
+| Hugging Face Sentence Transformers | Text embeddings |
+| all-MiniLM-L6-v2 | Embedding model |
+| ChromaDB | Vector database and similarity retrieval |
+| Groq API | LLM inference |
+| ChatGroq | LangChain integration with Groq |
+| NumPy / PyTorch | Supporting numerical and model operations |
+| Hugging Face Spaces | Application deployment |
 
 ---
 
@@ -213,180 +280,243 @@ The final answer is displayed to the user through the application interface.
 CampusGPT/
 │
 ├── app.py
-├── api.py
 ├── requirements.txt
-├── .env
 ├── README.md
+├── .gitignore
 │
 ├── data/
-│   └── college.pdf
+│   ├── 01_about_college.pdf
+│   ├── 02_departments.pdf
+│   ├── 03_faculty_and_hods.pdf
+│   ├── 04_admission_categories_and_fees.pdf
+│   ├── 05_placements_and_academics.pdf
+│   └── 06_campus_sports_and_student_life.pdf
 │
 └── src/
-    ├── router.py
-    ├── prompts.py
-    ├── pdf_rag.py
-    ├── hf_embeddings.py
+    ├── __init__.py
+    ├── config.py
+    ├── pdf_loader.py
+    ├── chunking.py
+    ├── embeddings.py
+    ├── vector_store.py
+    ├── ingest.py
     ├── llm_client.py
-    └── ...
+    ├── prompts.py
+    └── rag_pipeline.py
 ```
+
+### Important Files
+
+| File | Responsibility |
+|---|---|
+| `app.py` | Streamlit user interface and application flow |
+| `config.py` | Application and model configuration |
+| `pdf_loader.py` | Extracts text from PDF documents |
+| `chunking.py` | Splits extracted text into chunks |
+| `embeddings.py` | Generates Hugging Face embeddings |
+| `vector_store.py` | Creates and loads the ChromaDB collection |
+| `ingest.py` | Processes documents and builds the knowledge base |
+| `llm_client.py` | Initializes the Groq language model |
+| `prompts.py` | Defines instructions for answer generation |
+| `rag_pipeline.py` | Handles retrieval, context preparation and answer generation |
 
 ---
 
 ## ⚙️ 9. How the System Works
 
-The system has two major phases:
+CampusGPT operates in two major phases.
 
 ### Phase 1: Knowledge Base Creation
 
+This phase processes the college documents and prepares them for semantic search.
+
 ```text
-PDF
- ↓
-Text Extraction
- ↓
-Text Cleaning/Processing
- ↓
-Chunking
- ↓
-Embeddings
- ↓
-FAISS
+College PDFs
+     |
+     v
+PDF Text Extraction
+     |
+     v
+Text Chunking
+     |
+     v
+Hugging Face Embeddings
+     |
+     v
+ChromaDB Vector Storage
 ```
 
-The documents are processed and converted into searchable vector representations.
+The documents are converted into smaller text chunks, transformed into vector embeddings and stored in ChromaDB.
 
 ### Phase 2: Question Answering
 
+This phase retrieves relevant information and generates an answer.
+
 ```text
-User Question
- ↓
+Student Question
+       |
+       v
 Query Embedding
- ↓
-FAISS Similarity Search
- ↓
+       |
+       v
+ChromaDB Similarity Search
+       |
+       v
 Top-K Relevant Chunks
- ↓
-Context + Query
- ↓
-LLM
- ↓
+       |
+       v
+Context Preparation
+       |
+       v
+Prompt Construction
+       |
+       v
+Groq LLM
+       |
+       v
 Final Answer
 ```
 
-This allows the LLM to generate answers using information retrieved from the college knowledge base.
+This approach enables the application to answer questions using information retrieved from the college knowledge base.
 
 ---
 
-## 🚀 Live Demo
+## 🚀 10. Live Demo
 
-Experience CampusGPT in action:
+Experience CampusGPT through the deployed application.
 
-🔗 **[Try CampusGPT Live →](https://ai-powered-college-management-assistant-using-rag-pgkgzd2ahtxo.streamlit.app/)**
+**Live Demo:** [Try CampusGPT](https://huggingface.co/spaces/ambika6/RAG_PROJECT_COLLEGE)
+### Features Available
 
-### ✨ Features Available in the Demo
-
-- 💬 Ask college-related questions
-- 📄 Retrieve information from PDF documents
-- 🔎 Perform semantic document search
-- 🤖 Generate contextual AI-powered responses
-- ⚡ Get quick answers through a conversational interface
-
-## 🚧 10. Challenge and Solution
-
-### Challenge
-
-One of the main challenges was improving the **relevance of retrieved information**.
-
-Initially, some user queries returned partially relevant document chunks.
-
-### Solution
-
-I improved retrieval by:
-
-* Optimizing chunk size.
-* Using chunk overlap.
-* Tuning the Top-K retrieval parameter.
-* Using semantic similarity search.
-* Using Hugging Face embeddings with FAISS.
-* Grounding the LLM response using retrieved document context.
-
-This improved the relevance of the retrieved information and helped produce more context-aware responses.
+- 💬 Ask college-related questions in natural language.
+- 📄 Retrieve information from college PDF documents.
+- 🔎 Perform semantic similarity search.
+- 🤖 Generate contextual AI-powered responses.
+- 📚 View retrieved source documents.
+- ⚙️ Explore the technology stack and RAG workflow.
 
 ---
 
-## 📊 11. Result
+## 🚧 11. Challenges and Solutions
 
-The project resulted in a functional AI-powered college management assistant.
+### Challenge 1: Retrieving Relevant Information
 
-CampusGPT can:
+Initially, some questions returned partially relevant chunks that did not contain all the information needed to answer the question.
 
-* Accept college-related questions in natural language.
-* Search information from PDF documents.
-* Perform semantic document retrieval.
-* Retrieve relevant document chunks.
-* Generate contextual AI responses.
-* Provide information through a conversational interface.
+**Solution:**
 
-The project also provided practical experience in building an end-to-end RAG application.
+- Optimized chunk size and overlap.
+- Used semantic similarity search.
+- Tuned the Top-K retrieval parameter.
+- Used Hugging Face sentence embeddings.
+- Stored document content and metadata in ChromaDB.
+
+### Challenge 2: Generating Understandable Answers
+
+Retrieved document content can contain technical terms, short statements and tabular information. Directly passing this content to an LLM may result in answers that are difficult for students to understand.
+
+**Solution:**
+
+- Improved prompt instructions.
+- Encouraged natural-language explanations.
+- Instructed the model to combine related information.
+- Guided the model to preserve important facts and numbers.
+- Added instructions to avoid unsupported information.
+
+### Challenge 3: Maintaining Answer Reliability
+
+An LLM may generate information that is not supported by the retrieved documents.
+
+**Solution:**
+
+- Grounded answer generation in retrieved context.
+- Instructed the model not to invent missing information.
+- Added guidance for handling conflicting or unavailable information.
 
 ---
 
-## 💡 12. Key Learning
+## 📊 12. Results
+
+CampusGPT provides a functional conversational interface for accessing college information.
+
+The application can:
+
+- Accept college-related questions in natural language.
+- Extract and process PDF documents.
+- Generate document embeddings.
+- Store vectors in ChromaDB.
+- Retrieve relevant chunks using semantic similarity search.
+- Pass retrieved context to a Groq-powered LLM.
+- Generate understandable, context-grounded responses.
+- Display retrieved source information.
+
+The project demonstrates an end-to-end implementation of a document-based RAG application.
+
+---
+
+## 💡 13. Key Learnings
 
 Through this project, I gained practical experience in:
 
-* Retrieval-Augmented Generation
-* Text extraction
-* Document chunking
-* Text embeddings
-* Vector databases
-* Semantic similarity search
-* FAISS
-* LangChain
-* Large Language Models
-* Prompt construction
-* FastAPI
-* Streamlit
-* LLM application monitoring
+- Retrieval-Augmented Generation (RAG)
+- PDF text extraction
+- Document preprocessing and chunking
+- Text embeddings
+- Hugging Face Sentence Transformers
+- Vector databases
+- ChromaDB
+- Semantic similarity search
+- LangChain
+- Large Language Models
+- Prompt engineering
+- Groq API integration
+- Streamlit application development
+- Document-grounded answer generation
+- Application deployment using Hugging Face Spaces
 
 ---
 
-## 🔮 13. Future Enhancements
+## 🔮 14. Future Enhancements
 
 ### 🌐 Multilingual Support
 
-Allow students to interact with the assistant in multiple Indian languages.
+Enable students to ask questions in multiple Indian languages.
 
 ### 🎤 Voice Assistant
 
-Add speech-to-text and text-to-speech capabilities.
+Add speech-to-text and text-to-speech functionality for voice-based interaction.
 
 ### 📱 Mobile Application
 
-Develop an Android and iOS application.
+Develop a mobile application to make college information accessible on smartphones.
 
 ### 🔐 Student Authentication
 
-Add authentication to provide personalized responses for students.
+Introduce authentication for personalized student services.
 
 ### 🔔 Notification System
 
-Provide important announcements and deadline reminders.
+Provide important announcements, academic deadlines and admission reminders.
 
-### ☁️ Scalable Cloud Deployment
+### 📚 Expanded Knowledge Base
 
-Deploy the complete system using scalable cloud infrastructure.
+Integrate additional verified college documents and regularly updated institutional information.
+
+### ☁️ Scalable Deployment
+
+Improve deployment infrastructure and database persistence to support larger document collections and more users.
 
 ---
 
-## 🎯 14. Conclusion
+## 🎯 15. Conclusion
 
-CampusGPT demonstrates how **Retrieval-Augmented Generation** can be used to build a practical document-based college assistant.
+CampusGPT demonstrates how Retrieval-Augmented Generation can be used to develop a practical college information assistant.
 
-The system combines PDF processing, text chunking, embeddings, FAISS-based semantic search, LangChain, and LLMs to retrieve relevant institutional information and generate contextual responses.
+The system combines PDF processing, document chunking, Hugging Face embeddings, ChromaDB-based semantic retrieval, LangChain and Groq-powered LLM generation.
 
-The project helped me understand the complete RAG pipeline, from **document ingestion and vector creation to information retrieval and final answer generation**.
+By retrieving relevant information before generating a response, CampusGPT provides students with a conversational way to understand institutional information without manually searching through multiple documents.
 
-It also provides a foundation for future improvements such as multilingual interaction, voice assistance, authentication, notifications, and scalable deployment.
+The project provided practical experience in developing an end-to-end RAG application, from document ingestion and vector storage to semantic retrieval and natural-language answer generation.
 
 ---
 
@@ -394,6 +524,5 @@ It also provides a foundation for future improvements such as multilingual inter
 
 ### Ambika Ramireddy
 
-**B.Tech – Computer Science & Engineering (Data Science)**
-
+**B.Tech – Computer Science and Engineering (Data Science)**
 
